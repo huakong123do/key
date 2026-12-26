@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>加密器 - 手机端离线授权</title>
+  <style>
+    :root {
+      --bg: #181a1f;
+      --card: #22262e;
+      --input: #2c313c;
+      --border: #3b4252;
+      --text: #eef2f7;
+      --muted: #9aa5b4;
+      --accent: #0e639c;
+      --accent-hover: #1478bd;
+      --ok: #38d9a9;
+      --warn: #fcc419;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 11px;
+      color: var(--ok);
+      background: rgba(56, 217, 169, 0.12);
+      border: 1px solid rgba(56, 217, 169, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      padding: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .row-inline {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"] {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #38bdf8;
+    }
+
+    .upper {
+      text-transform: uppercase;
+    }
+
+    .toggle-btn {
+      padding: 11px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .btns {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    button.primary {
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.primary:active { background: var(--accent-hover); }
+
+    button.secondary {
+      padding: 12px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--input);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .result-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #14171c;
+      border: 1px solid #00bfff;
+      text-align: center;
+    }
+
+    .result-label {
+      font-size: 12px;
+      color: #9cdcfe;
+      margin-bottom: 6px;
+    }
+
+    .result-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ok);
+      letter-spacing: 0.5px;
+      word-break: break-all;
+      user-select: all;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .toolbar button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .record-item {
+      background: #181c23;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .record-user {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .record-meta {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      word-break: break-all;
+    }
+
+    .record-key-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .record-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      color: var(--ok);
+      word-break: break-all;
+    }
+
+    .mini-copy {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: #fff;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--warn);
+      min-height: 18px;
+      margin-top: 8px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 10px;
+      font-size: 13px;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1>加密器 · 手机端</h1>
+      <span class="badge">离线 HMAC-SHA256</span>
+    </div>
+
+    <div class="tabs">
+      <button id="tabEncrypt" class="tab-btn active" onclick="switchTab('encrypt')">加密</button>
+      <button id="tabRecords" class="tab-btn" onclick="switchTab('records')">加密记录 (<span id="recordCount">0</span>)</button>
+    </div>
+
+    <!-- 页签 1：加密 -->
+    <div id="panelEncrypt" class="card">
+      <div class="field">
+        <label for="userName">用户名称</label>
+        <input id="userName" type="text" placeholder="例如：张三 / 某木工厂" />
+      </div>
+
+      <div class="field">
+        <label for="cpuId">客户 CPU ID</label>
+        <input id="cpuId" type="text" class="upper" placeholder="粘贴客户发来的 CPU ID" />
+      </div>
+
+      <div class="field">
+        <label for="days">授权天数（1 ~ 65535）</label>
+        <input id="days" type="number" min="1" max="65535" value="365" />
+      </div>
+
+      <div class="field">
+        <label for="password">加密密码</label>
+        <div class="row-inline">
+          <input id="password" type="password" value="huakong2026" />
+          <button type="button" class="toggle-btn" onclick="togglePwd()">显示</button>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button type="button" class="primary" onclick="generateKey()">生成密钥</button>
+        <button type="button" class="secondary" onclick="copyCurrentKey()">复制</button>
+        <button type="button" class="secondary" onclick="clearForm()">清空</button>
+      </div>
+
+      <div class="result-box">
+        <div class="result-label">生成的密钥（4位间隔，含授权天数）</div>
+        <div id="licenseKey" class="result-key">XXXX-XXXX-XXXX-XXXX</div>
+      </div>
+
+      <div id="status" class="status">就绪</div>
+    </div>
+
+    <!-- 页签 2：加密记录 -->
+    <div id="panelRecords" class="card hidden">
+      <div class="toolbar">
+        <button type="button" onclick="exportCsv()">导出 CSV</button>
+        <button type="button" onclick="clearRecords()">清空记录</button>
+      </div>
+      <div id="recordList" class="record-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "encryptor_mobile_records_v1";
+
+    function switchTab(tab) {
+      const isEncrypt = tab === "encrypt";
+      document.getElementById("tabEncrypt").classList.toggle("active", isEncrypt);
+      document.getElementById("tabRecords").classList.toggle("active", !isEncrypt);
+      document.getElementById("panelEncrypt").classList.toggle("hidden", !isEncrypt);
+      document.getElementById("panelRecords").classList.toggle("hidden", isEncrypt);
+      if (!isEncrypt) renderRecords();
+    }
+
+    function togglePwd() {
+      const input = document.getElementById("password");
+      const btn = event.currentTarget;
+      if (input.type === "password") {
+        input.type = "text";
+        btn.textContent = "隐藏";
+      } else {
+        input.type = "password";
+        btn.textContent = "显示";
+      }
+    }
+
+    function formatEvery4(raw) {
+      return raw.match(/.{1,4}/g).join("-");
+    }
+
+    async function hmacSha256Hex(keyStr, msgStr) {
+      const enc = new TextEncoder();
+      const cryptoKey = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(keyStr),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const sig = await crypto.subtle.sign("HMAC", cryptoKey, enc.encode(msgStr));
+      return Array.from(new Uint8Array(sig))
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("")
+        .toUpperCase();
+    }
+
+    async function generateKey() {
+      const userName = document.getElementById("userName").value.trim();
+      const cpuId = document.getElementById("cpuId").value.trim().toUpperCase();
+      const days = parseInt(document.getElementById("days").value.trim(), 10);
+      const password = document.getElementById("password").value.trim();
+      const statusEl = document.getElementById("status");
+
+      if (!userName) {
+        statusEl.textContent = "请输入用户名称";
+        return;
+      }
+      if (!cpuId) {
+        statusEl.textContent = "请输入客户 CPU ID";
+        return;
+      }
+      if (!Number.isInteger(days) || days <= 0 || days > 0xFFFF) {
+        statusEl.textContent = "授权天数必须是 1 ~ 65535 的整数";
+        return;
+      }
+      if (!password) {
+        statusEl.textContent = "请输入加密密码";
+        return;
+      }
+
+      const daysHex = days.toString(16).toUpperCase().padStart(4, "0");
+      const payload = `${cpuId}|${days}|${password}`;
+      const sigHex = (await hmacSha256Hex(password, payload)).slice(0, 16);
+      const key = formatEvery4(daysHex + sigHex);
+
+      document.getElementById("licenseKey").textContent = key;
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const record = {
+        authDate: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+        authTime: `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+        userName,
+        cpuId,
+        days,
+        licenseKey: key
+      };
+
+      const records = loadRecords();
+      records.unshift(record);
+      saveRecords(records);
+      updateCount();
+
+      statusEl.textContent = `已生成并记录（${record.authDate} ${record.authTime}）`;
+    }
+
+    async function copyText(text, tip = "已复制到剪贴板") {
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById("status").textContent = tip;
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        document.getElementById("status").textContent = tip;
+      }
+    }
+
+    function copyCurrentKey() {
+      const key = document.getElementById("licenseKey").textContent.trim();
+      if (!key || key.includes("XXXX")) {
+        document.getElementById("status").textContent = "请先生成密钥";
+        return;
+      }
+      copyText(key, "密钥已复制");
+    }
+
+    function clearForm() {
+      document.getElementById("userName").value = "";
+      document.getElementById("cpuId").value = "";
+      document.getElementById("licenseKey").textContent = "XXXX-XXXX-XXXX-XXXX";
+      document.getElementById("status").textContent = "已清空";
+    }
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords(records) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function updateCount() {
+      document.getElementById("recordCount").textContent = loadRecords().length;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderRecords() {
+      const listEl = document.getElementById("recordList");
+      const records = loadRecords();
+      updateCount();
+
+      if (!records.length) {
+        listEl.innerHTML = '<div class="empty">暂无加密记录</div>';
+        return;
+      }
+
+      listEl.innerHTML = records.map(r => `
+        <div class="record-item">
+          <div class="record-top">
+            <span>${escapeHtml(r.authDate)} ${escapeHtml(r.authTime)}</span>
+            <span>${escapeHtml(r.days)} 天</span>
+          </div>
+          <div class="record-user">${escapeHtml(r.userName)}</div>
+          <div class="record-meta">CPU ID: ${escapeHtml(r.cpuId)}</div>
+          <div class="record-key-row">
+            <span class="record-key">${escapeHtml(r.licenseKey)}</span>
+            <button class="mini-copy" onclick='copyText(${JSON.stringify(r.licenseKey)}, "记录密钥已复制")'>复制</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function exportCsv() {
+      const records = loadRecords();
+      if (!records.length) {
+        alert("暂无记录可导出");
+        return;
+      }
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [
+        "授权日期,授权时间,用户名称,CPU ID,授权天数,密钥",
+        ...records.map(r => [r.authDate, r.authTime, r.userName, r.cpuId, r.days, r.licenseKey].map(esc).join(","))
+      ];
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "license_records.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function clearRecords() {
+      if (!confirm("确定清空手机上的所有加密记录吗？")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      renderRecords();
+    }
+
+    updateCount();
+  </script>
+</body>
+</html>
