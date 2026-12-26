@@ -318,7 +318,7 @@
       <div class="field">
         <label for="password">加密密码</label>
         <div class="row-inline">
-          <input id="password" type="password" value="huakong2026" />
+          <input id="password" type="password" value="" />
           <button type="button" class="toggle-btn" onclick="togglePwd()">显示</button>
         </div>
       </div>
@@ -403,7 +403,7 @@
         return;
       }
       if (!cpuId) {
-        statusEl.textContent = "请输入客户 CPU ID";
+        statusEl.textContent = "请输入客户 ID";
         return;
       }
       if (!Number.isInteger(days) || days <= 0 || days > 0xFFFF) {
