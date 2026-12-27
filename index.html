@@ -98,6 +98,12 @@
       margin-bottom: 6px;
     }
 
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
     .row-inline {
       display: flex;
       gap: 8px;
@@ -183,10 +189,10 @@
 
     .result-key {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 700;
       color: var(--ok);
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       word-break: break-all;
       user-select: all;
     }
@@ -253,7 +259,7 @@
 
     .record-key {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--ok);
       word-break: break-all;
     }
@@ -310,16 +316,26 @@
         <input id="cpuId" type="text" class="upper" placeholder="粘贴客户发来的 CPU ID" />
       </div>
 
-      <div class="field">
-        <label for="days">授权天数（1 ~ 65535）</label>
-        <input id="days" type="number" min="1" max="65535" value="365" />
+      <div class="grid-2">
+        <div class="field">
+          <label for="days">授权天数（1 ~ 65535）</label>
+          <input id="days" type="number" min="1" max="65535" value="365" />
+        </div>
+
+        <div class="field">
+          <label for="batchNo">随机批次（1 ~ 65535）</label>
+          <div class="row-inline">
+            <input id="batchNo" type="number" min="1" max="65535" />
+            <button type="button" class="toggle-btn" onclick="randomizeBatch()">换号</button>
+          </div>
+        </div>
       </div>
 
       <div class="field">
         <label for="password">加密密码</label>
         <div class="row-inline">
-          <input id="password" type="password" value="" />
-          <button type="button" class="toggle-btn" onclick="togglePwd()">显示</button>
+          <input id="password" type="password" value="" placeholder="输入与客户端一致的密码" />
+          <button type="button" class="toggle-btn" onclick="togglePwd(this)">显示</button>
         </div>
       </div>
 
@@ -330,8 +346,8 @@
       </div>
 
       <div class="result-box">
-        <div class="result-label">生成的密钥（4位间隔，含授权天数）</div>
-        <div id="licenseKey" class="result-key">XXXX-XXXX-XXXX-XXXX</div>
+        <div class="result-label">生成的密钥（24位6段，含天数与批次）</div>
+        <div id="licenseKey" class="result-key">XXXX-XXXX-XXXX-XXXX-XXXX-XXXX</div>
       </div>
 
       <div id="status" class="status">就绪</div>
@@ -348,7 +364,19 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "encryptor_mobile_records_v1";
+    const STORAGE_KEY = "encryptor_mobile_records_v2";
+    const LEGACY_STORAGE_KEY = "encryptor_mobile_records_v1";
+
+    function generateRandomBatchNo() {
+      const buf = new Uint16Array(1);
+      crypto.getRandomValues(buf);
+      return (buf[0] % 0xFFFF) + 1; // 1 ~ 65535
+    }
+
+    function randomizeBatch() {
+      document.getElementById("batchNo").value = String(generateRandomBatchNo());
+      document.getElementById("status").textContent = `已生成随机批次 #${document.getElementById("batchNo").value}`;
+    }
 
     function switchTab(tab) {
       const isEncrypt = tab === "encrypt";
@@ -359,9 +387,8 @@
       if (!isEncrypt) renderRecords();
     }
 
-    function togglePwd() {
+    function togglePwd(btn) {
       const input = document.getElementById("password");
-      const btn = event.currentTarget;
       if (input.type === "password") {
         input.type = "text";
         btn.textContent = "隐藏";
@@ -395,6 +422,7 @@
       const userName = document.getElementById("userName").value.trim();
       const cpuId = document.getElementById("cpuId").value.trim().toUpperCase();
       const days = parseInt(document.getElementById("days").value.trim(), 10);
+      const batchNo = parseInt(document.getElementById("batchNo").value.trim(), 10);
       const password = document.getElementById("password").value.trim();
       const statusEl = document.getElementById("status");
 
@@ -403,11 +431,15 @@
         return;
       }
       if (!cpuId) {
-        statusEl.textContent = "请输入客户 ID";
+        statusEl.textContent = "请输入客户 CPU ID";
         return;
       }
       if (!Number.isInteger(days) || days <= 0 || days > 0xFFFF) {
         statusEl.textContent = "授权天数必须是 1 ~ 65535 的整数";
+        return;
+      }
+      if (!Number.isInteger(batchNo) || batchNo <= 0 || batchNo > 0xFFFF) {
+        statusEl.textContent = "批次序号必须是 1 ~ 65535 的整数";
         return;
       }
       if (!password) {
@@ -416,9 +448,10 @@
       }
 
       const daysHex = days.toString(16).toUpperCase().padStart(4, "0");
-      const payload = `${cpuId}|${days}|${password}`;
+      const batchHex = batchNo.toString(16).toUpperCase().padStart(4, "0");
+      const payload = `${cpuId}|${batchNo}|${days}|${password}`;
       const sigHex = (await hmacSha256Hex(password, payload)).slice(0, 16);
-      const key = formatEvery4(daysHex + sigHex);
+      const key = formatEvery4(daysHex + batchHex + sigHex);
 
       document.getElementById("licenseKey").textContent = key;
 
@@ -429,6 +462,7 @@
         authTime: `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
         userName,
         cpuId,
+        batchNo,
         days,
         licenseKey: key
       };
@@ -438,7 +472,9 @@
       saveRecords(records);
       updateCount();
 
-      statusEl.textContent = `已生成并记录（${record.authDate} ${record.authTime}）`;
+      // 生成后自动换新随机批次，防止误发同号密钥
+      document.getElementById("batchNo").value = String(generateRandomBatchNo());
+      statusEl.textContent = `已生成并记录（批次 #${batchNo}，${record.authDate} ${record.authTime}）`;
     }
 
     async function copyText(text, tip = "已复制到剪贴板") {
@@ -468,13 +504,17 @@
     function clearForm() {
       document.getElementById("userName").value = "";
       document.getElementById("cpuId").value = "";
-      document.getElementById("licenseKey").textContent = "XXXX-XXXX-XXXX-XXXX";
+      document.getElementById("licenseKey").textContent = "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX";
+      randomizeBatch();
       document.getElementById("status").textContent = "已清空";
     }
 
     function loadRecords() {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+        const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || "[]");
+        return legacy.map(r => ({ ...r, batchNo: r.batchNo || 0 }));
       } catch {
         return [];
       }
@@ -510,7 +550,7 @@
         <div class="record-item">
           <div class="record-top">
             <span>${escapeHtml(r.authDate)} ${escapeHtml(r.authTime)}</span>
-            <span>${escapeHtml(r.days)} 天</span>
+            <span>批次 #${escapeHtml(r.batchNo || 0)} · ${escapeHtml(r.days)} 天</span>
           </div>
           <div class="record-user">${escapeHtml(r.userName)}</div>
           <div class="record-meta">CPU ID: ${escapeHtml(r.cpuId)}</div>
@@ -530,8 +570,8 @@
       }
       const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const lines = [
-        "授权日期,授权时间,用户名称,CPU ID,授权天数,密钥",
-        ...records.map(r => [r.authDate, r.authTime, r.userName, r.cpuId, r.days, r.licenseKey].map(esc).join(","))
+        "授权日期,授权时间,用户名称,CPU ID,批次序号,授权天数,密钥",
+        ...records.map(r => [r.authDate, r.authTime, r.userName, r.cpuId, r.batchNo || 0, r.days, r.licenseKey].map(esc).join(","))
       ];
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -548,6 +588,7 @@
       renderRecords();
     }
 
+    document.getElementById("batchNo").value = String(generateRandomBatchNo());
     updateCount();
   </script>
 </body>
